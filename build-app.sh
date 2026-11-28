@@ -36,7 +36,7 @@ cat > "$app/Contents/Info.plist" <<EOF
     <key>CFBundleExecutable</key><string>Screenlet</string>
     <key>CFBundleIconFile</key><string>Screenlet</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
-    <key>CFBundleLocalizations</key><array><string>en</string><string>it</string></array>
+    <key>CFBundleLocalizations</key><array><string>en</string></array>
     <key>LSMinimumSystemVersion</key><string>15.0</string>
     <!-- The menu bar and its window: no Dock icon. -->
     <key>LSUIElement</key><true/>

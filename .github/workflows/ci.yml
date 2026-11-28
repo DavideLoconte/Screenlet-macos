@@ -9,13 +9,20 @@ on:
   pull_request:
 
 permissions:
-  contents: write  # the release, on a tag
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
   build:
     runs-on: macos-15
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Test
         run: swift test
@@ -29,15 +36,30 @@ jobs:
           fi
           ./build-app.sh
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Screenlet-macos
           path: |
             dist/Screenlet-*-macos.zip
             dist/screenlet.rb
 
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Screenlet-macos
+          path: dist
+
       - name: Release
-        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" --prerelease dist/Screenlet-*-macos.zip dist/screenlet.rb --title "Screenlet ${GITHUB_REF_NAME}" --notes "Signed ad hoc, not with a Developer ID. The README says how to open it the first time."
+          GH_REPO: ${{ github.repository }}
+        run: |
+          (cd dist && sha256sum -- Screenlet-*-macos.zip screenlet.rb > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" --prerelease --verify-tag dist/Screenlet-*-macos.zip dist/screenlet.rb dist/SHA256SUMS --title "Screenlet $GITHUB_REF_NAME" --notes "Signed ad hoc, not with a Developer ID. The README says how to open it the first time."
